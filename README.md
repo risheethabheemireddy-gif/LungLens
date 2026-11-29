@@ -1,31 +1,40 @@
 # 🫁 LungLens
 ### AI-Based Pneumonia Detection from Chest X-rays
 
-LungLens is a deep-learning-based chest X-ray screening application designed to classify X-ray images as **NORMAL** or **PNEUMONIA**. It combines image validation and a MobileNetV2-based classification model with a simple desktop interface.
+LungLens is a deep-learning-based chest X-ray screening application that classifies chest X-ray images into **NORMAL** or **PNEUMONIA**. It combines an image validation gate with a MobileNetV2-based classification model and a user-friendly desktop interface.
 
-> ⚠️ This project is developed for educational and research purposes only. It is not a medical device and must not be used for clinical diagnosis.
+> ⚠️ **Disclaimer:** This project is intended for educational and research purposes only. It is not a medical device and must not be used for clinical diagnosis or treatment decisions.
+
+## 🖥️ Application Preview
+
+![LungLens Dashboard](Screenshots.png)
 
 ## ✨ Features
 
-- Pneumonia classification from chest X-ray images
-- MobileNetV2 deep-learning model
+- AI-based pneumonia classification from chest X-ray images
+- MobileNetV2 deep-learning architecture
 - Chest X-ray image validation gate
-- Rejection of unsupported images
-- Image preprocessing for prediction
-- Desktop GUI built with Tkinter
+- Rejection of unsupported or non-chest images
+- Image preprocessing for model inference
+- Desktop graphical user interface using Tkinter
+- Prediction results and probability visualization
+- Session history
+- Report export functionality
 - Model evaluation and performance analysis
 
 ## 🛠️ Tech Stack
 
-- Python
-- TensorFlow
-- Keras
-- MobileNetV2
-- OpenCV
-- NumPy
-- Tkinter
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| TensorFlow | Deep-learning framework |
+| Keras | Model development and inference |
+| MobileNetV2 | Image classification architecture |
+| OpenCV | Image processing |
+| NumPy | Numerical operations |
+| Tkinter | Desktop user interface |
 
-## 📁 Project Structure
+## 📂 Project Structure
 
 ```text
 LungLens/
@@ -35,90 +44,104 @@ LungLens/
 ├── train_chest_gate.py
 ├── requirements.txt
 ├── README.md
+├── Screenshots.png
 └── .gitignore
 ```
 
+## 🧠 How It Works
+
+1. The user uploads a chest X-ray image.
+2. The image validation gate checks whether the input is suitable for screening.
+3. Unsupported images are rejected.
+4. Valid images are preprocessed and passed to the pneumonia classification model.
+5. The model predicts NORMAL or PNEUMONIA.
+6. The application displays the result and related probability information.
+
 ## ⚙️ Installation
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/risheethabheemireddy-gif/LungLens.git
 cd LungLens
 ```
 
-Create a virtual environment:
+### 2. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate it (Windows):
+### 3. Activate the environment (Windows)
 
 ```bash
 .venv\Scripts\activate
 ```
 
-Install dependencies:
+### 4. Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## ▶️ Usage
+## ▶️ Run the Application
 
-Ensure the required trained model files are available in the `results/` directory, then run:
+Ensure the required trained model files are available in the expected `results/` directory.
+
+Start LungLens:
 
 ```bash
 python app.py
 ```
 
-Upload a chest X-ray image to view the screening result.
-
-## 🧠 Workflow
-
-1. Input a chest X-ray image.
-2. Image validation gate checks the input.
-3. Unsupported images are rejected.
-4. Valid images are processed by the pneumonia classification model.
-5. The application displays a NORMAL or PNEUMONIA prediction.
+Upload a chest X-ray image to begin screening.
 
 ## 🏋️ Model Training
 
-Train the pneumonia classifier:
+### Train the pneumonia classification model
 
 ```bash
 python train_pooled.py --dataset dataset/chest_xray
 ```
 
-Train the chest image validation gate:
+### Train the chest X-ray validation gate
 
 ```bash
 python train_chest_gate.py --dataset dataset/chest_xray
 ```
 
-## 📊 Evaluation
+Training requires the dataset to be available locally in the expected directory structure.
 
-Model performance is assessed using:
+## 📊 Evaluation Metrics
+
+Model performance is evaluated using:
 
 - Accuracy
-- Balanced accuracy
+- Balanced Accuracy
 - Precision
 - Recall
 - F1-score
-- Confusion matrix
+- Confusion Matrix
+- ROC-AUC
 
 ## 🔮 Future Scope
 
-- Improve model generalization and reliability
-- Explore lightweight deep-learning architectures
-- Incorporate attention mechanisms
-- Add explainable AI visualization
-- Develop a web-based interface
+- Improve model generalization across datasets
+- Explore lightweight CNN architectures
+- Integrate attention mechanisms
+- Add explainable AI visualizations
+- Develop a web-based application
+- Improve robustness of chest X-ray image validation
 
 ## 👩‍💻 Author
 
-**Risheetha Bheemireddy**  
-Computer Science & Engineering | Aspiring AI/ML Developer
+**Risheetha Bheemireddy**
 
-GitHub: [@risheethabheemireddy-gif](https://github.com/risheethabheemireddy-gif)
+Computer Science & Engineering Student  
+Aspiring AI/ML Developer
+
+[GitHub Profile](https://github.com/risheethabheemireddy-gif)
+
+---
+
+⭐ If you find this project interesting, feel free to explore the repository.
