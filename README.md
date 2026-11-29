@@ -1,78 +1,124 @@
-# Pneumonia Detection Using Chest X-ray Images and CNNs
+# 🫁 LungLens
+### AI-Based Pneumonia Detection from Chest X-rays
 
-Educational research project: baseline CNN compared with MobileNetV2 and ResNet50 transfer learning. This is **not a medical diagnostic tool**.
+LungLens is a deep-learning-based chest X-ray screening application designed to classify X-ray images as **NORMAL** or **PNEUMONIA**. It combines image validation and a MobileNetV2-based classification model with a simple desktop interface.
 
-## 1. Setup in VS Code (Windows PowerShell)
+> ⚠️ This project is developed for educational and research purposes only. It is not a medical device and must not be used for clinical diagnosis.
 
-Open the `Pneumonia_Detection` folder in VS Code, then open Terminal → New Terminal. Install Python 3.10–3.12, then run:
+## ✨ Features
 
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
+- Pneumonia classification from chest X-ray images
+- MobileNetV2 deep-learning model
+- Chest X-ray image validation gate
+- Rejection of unsupported images
+- Image preprocessing for prediction
+- Desktop GUI built with Tkinter
+- Model evaluation and performance analysis
+
+## 🛠️ Tech Stack
+
+- Python
+- TensorFlow
+- Keras
+- MobileNetV2
+- OpenCV
+- NumPy
+- Tkinter
+
+## 📁 Project Structure
+
+```text
+LungLens/
+├── app.py
+├── gate.py
+├── train_pooled.py
+├── train_chest_gate.py
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## ⚙️ Installation
+
+Clone the repository:
+
+```bash
+git clone https://github.com/risheethabheemireddy-gif/LungLens.git
+cd LungLens
+```
+
+Create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate it (Windows):
+
+```bash
+.venv\Scripts\activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
-If PowerShell blocks activation, select `.venv\Scripts\python.exe` as your interpreter and use that Python executable directly.
+## ▶️ Usage
 
-## 2. Dataset
+Ensure the required trained model files are available in the `results/` directory, then run:
 
-Download **Chest X-Ray Images (Pneumonia)** from https://www.kaggle.com/datasets/paultimothymooney/chest-xray-pneumonia and extract it locally. Arrange:
-
-```text
-Pneumonia_Detection/
-  project.py
-  requirements.txt
-  dataset/
-    chest_xray/
-      train/
-        NORMAL/
-        PNEUMONIA/
-      val/
-        NORMAL/
-        PNEUMONIA/
-      test/
-        NORMAL/
-        PNEUMONIA/
+```bash
+python app.py
 ```
 
-If your extracted archive already contains `chest_xray`, move that folder inside `dataset`. Dataset images and trained weights are deliberately not included in this zip.
+Upload a chest X-ray image to view the screening result.
 
-## 3. Train and evaluate
+## 🧠 Workflow
 
-```powershell
-python project.py train --model cnn
-python project.py evaluate --model cnn
-python project.py train --model mobilenetv2
-python project.py evaluate --model mobilenetv2
-python project.py train --model resnet50
-python project.py evaluate --model resnet50
+1. Input a chest X-ray image.
+2. Image validation gate checks the input.
+3. Unsupported images are rejected.
+4. Valid images are processed by the pneumonia classification model.
+5. The application displays a NORMAL or PNEUMONIA prediction.
+
+## 🏋️ Model Training
+
+Train the pneumonia classifier:
+
+```bash
+python train_pooled.py --dataset dataset/chest_xray
 ```
 
-Models save under `results/`; each evaluation writes `*_test_metrics.json` and `*_test_predictions.csv`. The confusion matrix has rows = true NORMAL/PNEUMONIA and columns = predicted NORMAL/PNEUMONIA. Compare pneumonia precision, recall, F1, ROC AUC and accuracy. Models may take a long time on a CPU. Transfer learning downloads ImageNet weights on first use.
+Train the chest image validation gate:
 
-## 4. Predict and explain an image
-
-```powershell
-python project.py predict --model cnn --image "dataset/chest_xray/test/NORMAL/IM-0001-0001.jpeg"
-python project.py explain --model cnn --image "dataset/chest_xray/test/NORMAL/IM-0001-0001.jpeg"
+```bash
+python train_chest_gate.py --dataset dataset/chest_xray
 ```
 
-Replace the example filename with a real image path. `explain` saves an occlusion map. It shows sensitivity to covering image regions; it is **not SHAP** and does not prove which features caused disease. Do not use test images to tune models.
+## 📊 Evaluation
 
-## Methodology
+Model performance is assessed using:
 
-Dataset → verify class folders → resize to 224×224 → training-only augmentation → train baseline CNN / pretrained MobileNetV2 / pretrained ResNet50 → select checkpoint by validation loss → evaluate once on test split → compare metrics → predict and inspect occlusion maps.
+- Accuracy
+- Balanced accuracy
+- Precision
+- Recall
+- F1-score
+- Confusion matrix
 
-The provided validation folder is very small (16 images in this dataset), so validation-based model selection is noisy. For stronger experiments, create a larger patient-separated validation split from training data while preserving the original test set. Check patient overlap and dataset provenance before making claims about clinical performance. Report **measured** accuracy, never the proposed 93–98% range as a result.
+## 🔮 Future Scope
 
-## Progress notes template
+- Improve model generalization and reliability
+- Explore lightweight deep-learning architectures
+- Incorporate attention mechanisms
+- Add explainable AI visualization
+- Develop a web-based interface
 
-- Planned: baseline CNN, two pretrained networks, test evaluation and interpretability.
-- Completed: fill in only after each command finishes; attach actual terminal output and metrics files.
-- Current: name the model or analysis you are running.
-- Next: compare the three test reports, document errors and limitations; attention mechanism is a future extension, not implemented here.
+## 👩‍💻 Author
 
-## Your methodology PDF: corrections before presenting
+**Risheetha Bheemireddy**  
+Computer Science & Engineering | Aspiring AI/ML Developer
 
-The supplied flowchart says **70/15/15 splitting**, **four CNN convolution layers**, **SHAP**, **PDF report dispatch**, and **ResNet50 recall 98.4%**. Those are proposals or claims in the document, not demonstrated outcomes in this package. The Kaggle dataset already has train/val/test folders; this code uses those folders without claiming a 70/15/15 split. This baseline has three convolution layers. Its explanation is occlusion sensitivity, not SHAP, and it writes JSON/CSV metrics rather than dispatching a report. Do not state 98.4% recall or declare ResNet50 the best model unless your own independent test results show that. Horizontal flips are omitted because mirroring anatomical laterality can be misleading. You can add SHAP, a carefully constructed patient-separated 70/15/15 split, attention, and PDF export as future extensions.
+GitHub: [@risheethabheemireddy-gif](https://github.com/risheethabheemireddy-gif)
