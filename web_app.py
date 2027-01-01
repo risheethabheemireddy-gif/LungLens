@@ -1,9 +1,12 @@
 """LungLens browser app for Render. Research demonstration only."""
 from __future__ import annotations
 
+import base64
+import hashlib
+import io
 import json
-import os
 import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import cv2
@@ -64,8 +67,8 @@ def predict(image: Image.Image, models):
         return "REJECTED", None, chest_score, threshold, metrics
 
     gray = image.convert("L")
-    gray = gray.resize(SIZE, Image.Resampling.BILINEAR)
-    gray_array = np.asarray(gray, dtype=np.uint8)
+    # same resize as training and the desktop app
+    gray_array = cv2.resize(np.asarray(gray), SIZE, interpolation=cv2.INTER_AREA)
     enhanced = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray_array)
     classifier_input = enhanced.astype(np.float32)[None, ..., None]
     probability = run_model(classifier, classifier_input)
@@ -74,61 +77,140 @@ def predict(image: Image.Image, models):
     result = "PNEUMONIA" if probability >= threshold else "NORMAL"
     return result, probability, chest_score, threshold, metrics
 
-st.markdown("""
-<style>
-.main {max-width: 1120px; padding-top: 2rem;}
-.hero {padding: 1.4rem 1.6rem; border-radius: 18px; background: linear-gradient(120deg,#10233f,#1d4ed8); color:white; margin-bottom:1.2rem;}
-.hero h1 {color:white; margin:0;}
-.hero p {color:#dbeafe; margin:.35rem 0 0 0;}
-.note {padding: .9rem 1rem; border-radius: 12px; background:#fff7e6; color:#805b12; border:1px solid #f3dfb0;}
-</style>
-<div class="hero"><h1>🫁 LungLens</h1><p>Chest X-ray screening · MobileNetV2 · Research demonstration</p></div>
-""", unsafe_allow_html=True)
+st.markdown("""<style>
+.stApp{background:#f4f7fb;color:#162237}
+header[data-testid="stHeader"]{display:none}
+.block-container{max-width:1180px;padding:1rem 1.5rem}
+[class*="st-key-card"]{background:#fff;border-radius:6px}
+.top{display:flex;justify-content:space-between;align-items:center;background:#fff;padding:10px 24px}
+.brand{font-size:30px;font-weight:700;color:#2159c9}
+.sub,.muted{font-size:12px;color:#62738a}
+.cap{font-size:12px;font-weight:700;color:#62738a}
+.view{height:300px;background:#101a2b;color:#b7c6da;display:flex;align-items:center;justify-content:center}
+.view img{max-width:100%;max-height:100%}
+.badge{display:inline-block;padding:3px 10px;font-size:12px;font-weight:700}
+.head{font-size:28px;font-weight:700;margin:8px 0 2px}
+.score{font-size:40px;font-weight:700}
+.bar{position:relative;height:12px;background:#dce5f0}
+.fill{height:12px}
+.mark{position:absolute;top:-5px;width:2px;height:22px;background:#162237}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}
+.row span{color:#62738a}
+</style>""", unsafe_allow_html=True)
 
-st.markdown("Upload a chest X-ray image to run the image check and pneumonia screening model.")
-st.markdown('<div class="note"><b>Research use only.</b> LungLens is not a medical device. It does not provide a diagnosis and must not be used for treatment decisions. A qualified clinician must interpret medical images.</div>', unsafe_allow_html=True)
+st.markdown('<div class="top"><div><div class="brand">LungLens</div><div class="sub">CHEST X-RAY SCREENING / RESEARCH DEMONSTRATION</div></div></div>', unsafe_allow_html=True)
 
 try:
     models = load_models()
 except Exception as exc:
     st.error(f"Models are not ready: {exc}")
-    st.info("Add the four required files to the repository's results/ folder, then redeploy.")
     st.stop()
+threshold, metrics = models[3], models[4]
 
-with st.sidebar:
-    st.subheader("Model details")
-    st.write("**Classifier:** MobileNetV2 · pooled patient-separated split")
-    st.write(f"**Test accuracy:** {float(models[4].get('test_accuracy', 0)):.1%}")
-    if models[4].get("test_roc_auc") is not None:
-        st.write(f"**Test ROC AUC:** {float(models[4]['test_roc_auc']):.3f}")
-    st.write(f"**Pneumonia threshold:** {models[3]:.3f}")
-    st.caption("Metrics are from the saved evaluation report and are not a guarantee of performance on new hospitals or populations.")
+state = st.session_state
+state.setdefault("history", [])
+state.setdefault("round", 0)
 
-uploaded = st.file_uploader("Choose a chest X-ray", type=["png", "jpg", "jpeg", "bmp"])
+def clear():
+    state.round += 1
+    state.pop("current", None)
+
+def card(key, title):
+    box = st.container(border=True, key=f"card_{key}")
+    box.markdown(f'<div class="cap">{title}</div>', unsafe_allow_html=True)
+    return box
+
+left, right = st.columns([6, 4])
+
+with left:
+    with card("image", "IMAGE PREVIEW"):
+        view = st.empty()
+        uploaded = st.file_uploader("Open a chest X-ray", type=["png", "jpg", "jpeg", "bmp"],
+                                    key=f"upload{state.round}")
+        view.markdown('<div class="view">Open a chest X-ray to preview it</div>', unsafe_allow_html=True)
+
+current = None
 if uploaded:
     try:
-        image = Image.open(uploaded).convert("RGB")
-        left, right = st.columns([1.1, 1])
-        with left:
-            st.image(image, caption="Uploaded image", use_container_width=True)
-        with right:
-            if st.button("Analyze image", type="primary", use_container_width=True):
-                with st.spinner("Checking image and analyzing…"):
-                    result, probability, chest_score, threshold, metrics = predict(image, models)
-                if result == "REJECTED":
-                    st.warning("Image rejected — this image did not pass the chest X-ray check.")
-                    st.write(f"Chest X-ray check score: {chest_score:.1%}")
-                    st.caption("No pneumonia score was produced.")
-                elif result == "PNEUMONIA":
-                    st.error("PNEUMONIA — the model flagged this image.")
-                    st.metric("Model probability", f"{probability:.1%}")
-                    st.caption("This is not a diagnosis. Please have the image assessed by a qualified clinician.")
-                else:
-                    st.success("NORMAL — the model did not flag this image.")
-                    st.metric("Model probability", f"{probability:.1%}")
-                    st.caption("A negative model result does not rule out disease. Please consult a qualified clinician about symptoms or concerns.")
-                st.write(f"Chest X-ray check score: {chest_score:.1%}")
+        data = uploaded.getvalue()
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        thumb = image.copy()
+        thumb.thumbnail((800, 600))
+        buffer = io.BytesIO()
+        thumb.save(buffer, "PNG")
+        encoded = base64.b64encode(buffer.getvalue()).decode()
+        view.markdown(f'<div class="view"><img src="data:image/png;base64,{encoded}"></div>', unsafe_allow_html=True)
+        digest = hashlib.sha256(data).hexdigest()
+        current = state.get("current")
+        if not current or current["id"] != digest:
+            with st.spinner("Analyzing image..."):
+                kind, probability, chest, _, _ = predict(image, models)
+            now = datetime.now(timezone(timedelta(hours=5, minutes=30)))  # IST
+            current = dict(id=digest, kind=kind, probability=probability, chest=chest,
+                           name=uploaded.name, time=now)
+            state.current = current
+            state.history.insert(0, {"Time": now.strftime("%H:%M:%S"), "Image": uploaded.name,
+                                     "Result": kind.title(),
+                                     "Probability": "-" if probability is None else f"{probability:.1%}"})
     except Exception as exc:
+        current = None
         st.error(f"Could not process this file: {exc}")
-else:
-    st.info("Select a JPG, JPEG, PNG, or BMP image to begin.")
+
+KINDS = {
+    None: ("AWAITING IMAGE", "Ready to analyze", "Choose a chest X-ray to start.", "#62738a", "#f4f7fb"),
+    "NORMAL": ("NEGATIVE SCREEN", "No pneumonia indicators", "A negative screen is not a clinical all-clear.", "#138263", "#e5f6ef"),
+    "PNEUMONIA": ("POSITIVE SCREEN", "Possible pneumonia", "A qualified clinician should interpret the X-ray.", "#c44243", "#feeeee"),
+    "REJECTED": ("IMAGE REJECTED", "Chest X-ray check failed", "No pneumonia score was produced.", "#a46a12", "#fff4dc"),
+}
+badge, title, detail, color, pale = KINDS[current["kind"] if current else None]
+probability = current["probability"] if current else None
+score = "&mdash;" if probability is None else f"{probability:.1%}"
+gate = f"Chest X-ray check score {current['chest']:.0%}" if current else "Chest X-ray check pending"
+
+report = ""
+if current:
+    report = "\n".join([
+        "LungLens | Research screening report",
+        f"Created: {current['time']:%Y-%m-%d %H:%M:%S} IST",
+        f"Image: {current['name']}",
+        f"Screen: {current['kind']}",
+        f"Pneumonia probability: {'Unavailable' if probability is None else score}",
+        f"Chest check score: {current['chest']:.1%}",
+        f"Decision threshold: {threshold:.1%}",
+        "Educational research only. Not a medical device or diagnosis."])
+
+with left:
+    a, b, c = st.columns(3)
+    a.download_button("Export report", report, "lunglens_report.txt", disabled=not current)
+    with b.popover("Preview", disabled=not current):
+        st.text(report)
+    c.button("Clear", on_click=clear)
+    with card("history", "SESSION HISTORY"):
+        if state.history:
+            st.dataframe(state.history, hide_index=True)
+        else:
+            st.caption("No images analyzed yet.")
+
+with right:
+    with card("result", "SCREENING RESULT"):
+        st.markdown(f"""<div class="badge" style="color:{color};background:{pale}">{badge}</div>
+<div class="head">{title}</div><div class="muted">{detail}</div><br>
+<div class="cap">PNEUMONIA PROBABILITY</div><div class="score">{score}</div>
+<div class="bar"><div class="fill" style="width:{(probability or 0) * 100}%;background:{color}"></div>
+<div class="mark" style="left:{threshold * 100}%"></div></div>
+<div class="muted" style="text-align:right;margin-top:8px">Threshold {threshold:.0%}</div>
+<div class="muted">{gate}</div>""", unsafe_allow_html=True)
+    with card("model", "MODEL AND EVALUATION"):
+        rows = (("Model", "MobileNetV2, pooled patient split"),
+                ("Test accuracy", f"{metrics['test_accuracy']:.2%}"),
+                ("ROC AUC", f"{metrics['test_roc_auc']:.3f}"),
+                ("Decision threshold", f"{threshold:.1%}"))
+        st.markdown("".join(f'<div class="row"><span>{k}</span><b>{v}</b></div>' for k, v in rows), unsafe_allow_html=True)
+        matrix = metrics.get("test_confusion_matrix")
+        if matrix:
+            with st.expander("View confusion matrix"):
+                st.table({"Actual": ["NORMAL", "PNEUMONIA"],
+                          "Predicted NORMAL": [row[0] for row in matrix],
+                          "Predicted PNEUMONIA": [row[1] for row in matrix]})
+
+st.caption("Educational research only. Not a medical device or diagnosis. Do not upload images showing patient names or details.")
