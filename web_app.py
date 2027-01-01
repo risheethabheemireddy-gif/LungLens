@@ -113,6 +113,9 @@ button:disabled,button:disabled *{color:#8a8f98!important}
 .hist th{background:#f4f7fb;color:#62738a;text-align:left}
 .hist th,.hist td{border:0;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foot{text-align:center;font-size:12px;color:#62738a}
+.stDownloadButton button,[data-testid="stPopover"] button,.stButton button{padding:8px 0}
+.stDownloadButton button p,[data-testid="stPopover"] button p{overflow:visible;text-overflow:clip;font-size:13px}
+[class*="st-key-card_history"]{padding-bottom:28px}
 </style>""", unsafe_allow_html=True)
 
 try:
@@ -143,7 +146,7 @@ with left:
     with card("image", "IMAGE PREVIEW"):
         view = st.empty()
         filename = st.empty()
-        actions = st.columns([2, 1.4, 1.2, 1])
+        actions = st.columns([2, 2, 1.6, 1])
         uploaded = actions[0].file_uploader("Open a chest X-ray", type=["png", "jpg", "jpeg", "bmp"],
                                             key=f"upload{state.round}", label_visibility="collapsed")
         filename.caption("No file selected")
@@ -235,9 +238,10 @@ with right:
         matrix = metrics.get("test_confusion_matrix")
         if matrix:
             with st.expander("View confusion matrix"):
-                st.table({"Actual": ["NORMAL", "PNEUMONIA"],
-                          "Predicted NORMAL": [row[0] for row in matrix],
-                          "Predicted PNEUMONIA": [row[1] for row in matrix]})
+                rows_html = "".join(f"<tr><th>Actual {label}</th><td>{row[0]}</td><td>{row[1]}</td></tr>"
+                                    for label, row in zip(("NORMAL", "PNEUMONIA"), matrix))
+                st.markdown(f'<table class="hist"><tr><th></th><th>Predicted NORMAL</th>'
+                            f'<th>Predicted PNEUMONIA</th></tr>{rows_html}</table>', unsafe_allow_html=True)
 
 st.markdown('<div class="foot">Educational research only · Not a medical device or diagnosis</div>', unsafe_allow_html=True)
 status = f"Finished: {html.escape(current['name'])}" if current else "Open a chest X-ray to begin."
