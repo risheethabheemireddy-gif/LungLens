@@ -1,0 +1,7 @@
+{
+  "threshold": 0.2165234552154541,
+  "validation_chest_accept_rate": 0.9923298178331735,
+  "validation_non_chest_reject_rate": 0.95,
+  "validation_chest_count": 1043,
+  "validation_non_chest_count": 200
+}
