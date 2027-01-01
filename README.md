@@ -1,9 +1,15 @@
 # 🫁 LungLens
 ### AI-Based Pneumonia Detection from Chest X-rays
 
-LungLens is a deep-learning-based chest X-ray screening application that classifies chest X-ray images into **NORMAL** or **PNEUMONIA**. It combines an image validation gate with a MobileNetV2-based classification model and a user-friendly desktop interface.
+LungLens is a deep-learning-based chest X-ray screening application that classifies chest X-ray images into **NORMAL** or **PNEUMONIA**. It combines an image validation gate with a MobileNetV2-based classification model and a user-friendly interface.
 
 > ⚠️ **Disclaimer:** This project is intended for educational and research purposes only. It is not a medical device and must not be used for clinical diagnosis or treatment decisions.
+
+## 🌐 Live Web Application
+
+**Try LungLens online:**
+
+🔗 [Launch LungLens Web App](https://lunglens-1streamlit-run-web-app-py.onrender.com)
 
 ## 🖥️ Application Preview
 
@@ -17,10 +23,12 @@ LungLens is a deep-learning-based chest X-ray screening application that classif
 - Rejection of unsupported or non-chest images
 - Image preprocessing for model inference
 - Desktop graphical user interface using Tkinter
+- Web application interface using Streamlit
 - Prediction results and probability visualization
 - Session history
 - Report export functionality
 - Model evaluation and performance analysis
+- Live web application deployment on Render
 
 ## 🛠️ Tech Stack
 
@@ -33,6 +41,9 @@ LungLens is a deep-learning-based chest X-ray screening application that classif
 | OpenCV | Image processing |
 | NumPy | Numerical operations |
 | Tkinter | Desktop user interface |
+| Streamlit | Web application interface |
+| Render | Web application deployment |
+| Git & GitHub | Version control and project hosting |
 
 ## 📂 Project Structure
 
@@ -88,7 +99,7 @@ pip install -r requirements.txt
 
 Ensure the required trained model files are available in the expected `results/` directory.
 
-Start LungLens:
+Start the desktop application:
 
 ```bash
 python app.py
@@ -130,8 +141,9 @@ Model performance is evaluated using:
 - Explore lightweight CNN architectures
 - Integrate attention mechanisms
 - Add explainable AI visualizations
-- Develop a web-based application
 - Improve robustness of chest X-ray image validation
+- Enhance the web application interface
+- Explore cloud-based model deployment
 
 ## 👩‍💻 Author
 
@@ -140,8 +152,10 @@ Model performance is evaluated using:
 Computer Science & Engineering Student  
 Aspiring AI/ML Developer
 
-[GitHub Profile](https://github.com/risheethabheemireddy-gif)
+🔗 [GitHub Profile](https://github.com/risheethabheemireddy-gif)
 
 ---
 
 ⭐ If you find this project interesting, feel free to explore the repository.
+
+**Disclaimer:** LungLens is an educational and research demonstration, not a clinically validated diagnostic system.
