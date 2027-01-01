@@ -96,9 +96,13 @@ header[data-testid="stHeader"]{display:none}
 .mark{position:absolute;top:-5px;width:2px;height:22px;background:#162237}
 .row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0}
 .row span{color:#62738a}
+[data-testid="stFileUploaderDropzone"]{padding:0;background:none;border:0;min-height:0}
+[data-testid="stFileUploaderDropzoneInstructions"]{display:none}
+[data-testid="stFileUploaderDropzone"] button{background:#2159c9;border:0;color:transparent;font-size:0;padding:8px 16px}
+[data-testid="stFileUploaderDropzone"] button *{display:none}
+[data-testid="stFileUploaderDropzone"] button::after{content:"Open X-ray";color:#fff;font-size:14px;font-weight:700}
+.ready{color:#138263;background:#e5f6ef;padding:3px 10px;font-size:12px;font-weight:700}
 </style>""", unsafe_allow_html=True)
-
-st.markdown('<div class="top"><div><div class="brand">LungLens</div><div class="sub">CHEST X-RAY SCREENING / RESEARCH DEMONSTRATION</div></div></div>', unsafe_allow_html=True)
 
 try:
     models = load_models()
@@ -106,6 +110,8 @@ except Exception as exc:
     st.error(f"Models are not ready: {exc}")
     st.stop()
 threshold, metrics = models[3], models[4]
+st.markdown('<div class="top"><div><div class="brand">LungLens</div><div class="sub">CHEST X-RAY SCREENING / RESEARCH DEMONSTRATION</div></div><div class="ready">Ready</div></div>', unsafe_allow_html=True)
+
 
 state = st.session_state
 state.setdefault("history", [])
@@ -125,8 +131,11 @@ left, right = st.columns([6, 4])
 with left:
     with card("image", "IMAGE PREVIEW"):
         view = st.empty()
-        uploaded = st.file_uploader("Open a chest X-ray", type=["png", "jpg", "jpeg", "bmp"],
-                                    key=f"upload{state.round}")
+        filename = st.empty()
+        actions = st.columns([2, 1.4, 1.2, 1])
+        uploaded = actions[0].file_uploader("Open a chest X-ray", type=["png", "jpg", "jpeg", "bmp"],
+                                            key=f"upload{state.round}", label_visibility="collapsed")
+        filename.caption("No file selected")
         view.markdown('<div class="view">Open a chest X-ray to preview it</div>', unsafe_allow_html=True)
 
 current = None
@@ -134,6 +143,7 @@ if uploaded:
     try:
         data = uploaded.getvalue()
         image = Image.open(io.BytesIO(data)).convert("RGB")
+        filename.text(f"{uploaded.name}  ({image.width} x {image.height} px)")
         thumb = image.copy()
         thumb.thumbnail((800, 600))
         buffer = io.BytesIO()
@@ -180,7 +190,7 @@ if current:
         "Educational research only. Not a medical device or diagnosis."])
 
 with left:
-    a, b, c = st.columns(3)
+    _, a, b, c = actions
     a.download_button("Export report", report, "lunglens_report.txt", disabled=not current)
     with b.popover("Preview", disabled=not current):
         st.text(report)
@@ -202,6 +212,7 @@ with right:
 <div class="muted">{gate}</div>""", unsafe_allow_html=True)
     with card("model", "MODEL AND EVALUATION"):
         rows = (("Model", "MobileNetV2, pooled patient split"),
+                ("Evaluation", "Pooled patient split"),
                 ("Test accuracy", f"{metrics['test_accuracy']:.2%}"),
                 ("ROC AUC", f"{metrics['test_roc_auc']:.3f}"),
                 ("Decision threshold", f"{threshold:.1%}"))
