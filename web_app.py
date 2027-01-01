@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import html
 import io
 import json
 import threading
@@ -86,7 +87,7 @@ header[data-testid="stHeader"]{display:none}
 .brand{font-size:30px;font-weight:700;color:#2159c9}
 .sub,.muted{font-size:12px;color:#62738a}
 .cap{font-size:12px;font-weight:700;color:#62738a}
-.view{height:300px;background:#101a2b;color:#b7c6da;display:flex;align-items:center;justify-content:center}
+.view{height:249px;background:#101a2b;color:#b7c6da;display:flex;align-items:center;justify-content:center}
 .view img{max-width:100%;max-height:100%}
 .badge{display:inline-block;padding:3px 10px;font-size:12px;font-weight:700}
 .head{font-size:28px;font-weight:700;margin:8px 0 2px}
@@ -102,6 +103,16 @@ header[data-testid="stHeader"]{display:none}
 [data-testid="stFileUploaderDropzone"] button *{display:none}
 [data-testid="stFileUploaderDropzone"] button::after{content:"Open X-ray";color:#fff;font-size:14px;font-weight:700}
 .ready{color:#138263;background:#e5f6ef;padding:3px 10px;font-size:12px;font-weight:700}
+.block-container{max-width:1366px;padding:0 25px 8px}
+.top{padding:14px 28px}
+[class*="st-key-card"]{border-color:#dce5f0;padding:14px 20px}
+.stDownloadButton button,[data-testid="stPopover"] button,.stButton button{background:none;border:0;color:#162237;font-weight:700;white-space:nowrap}
+button:disabled,button:disabled *{color:#8a8f98!important}
+[data-testid="stExpander"] details{border:0}
+.hist{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;border:1px solid #9c978d}
+.hist th{background:#f4f7fb;color:#62738a;text-align:left}
+.hist th,.hist td{border:0;padding:4px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot{text-align:center;font-size:12px;color:#62738a}
 </style>""", unsafe_allow_html=True)
 
 try:
@@ -196,10 +207,14 @@ with left:
         st.text(report)
     c.button("Clear", on_click=clear)
     with card("history", "SESSION HISTORY"):
-        if state.history:
-            st.dataframe(state.history, hide_index=True)
-        else:
-            st.caption("No images analyzed yet.")
+        cols = ("Time", "Image", "Result", "Probability")
+        head_row = "".join(f"<th>{c}</th>" for c in cols)
+        body = "".join("<tr>" + "".join(f"<td>{html.escape(row[c])}</td>" for c in cols) + "</tr>"
+                       for row in state.history)
+        st.markdown(f'<div style="max-height:90px;min-height:90px;overflow:auto;border:1px solid #9c978d">'
+                    f'<table class="hist" style="border:0"><colgroup><col style="width:10%"><col style="width:58%">'
+                    f'<col style="width:17%"><col style="width:15%"></colgroup><tr>{head_row}</tr>{body}</table></div>',
+                    unsafe_allow_html=True)
 
 with right:
     with card("result", "SCREENING RESULT"):
@@ -211,7 +226,7 @@ with right:
 <div class="muted" style="text-align:right;margin-top:8px">Threshold {threshold:.0%}</div>
 <div class="muted">{gate}</div>""", unsafe_allow_html=True)
     with card("model", "MODEL AND EVALUATION"):
-        rows = (("Model", "MobileNetV2, pooled patient split"),
+        rows = (("Model", "MobileNetV2 · pooled patient split"),
                 ("Evaluation", "Pooled patient split"),
                 ("Test accuracy", f"{metrics['test_accuracy']:.2%}"),
                 ("ROC AUC", f"{metrics['test_roc_auc']:.3f}"),
@@ -224,4 +239,6 @@ with right:
                           "Predicted NORMAL": [row[0] for row in matrix],
                           "Predicted PNEUMONIA": [row[1] for row in matrix]})
 
-st.caption("Educational research only. Not a medical device or diagnosis. Do not upload images showing patient names or details.")
+st.markdown('<div class="foot">Educational research only · Not a medical device or diagnosis</div>', unsafe_allow_html=True)
+status = f"Finished: {html.escape(current['name'])}" if current else "Open a chest X-ray to begin."
+st.markdown(f'<div class="muted">{status}<br>Do not upload images showing patient names or details.</div>', unsafe_allow_html=True)
