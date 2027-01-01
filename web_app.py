@@ -3,19 +3,20 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 
 import cv2
 import numpy as np
 import streamlit as st
-import tensorflow as tf
+from ai_edge_litert.interpreter import Interpreter
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
-RESULTS = ROOT / "results"
-GATE_PATH = RESULTS / "chest_gate.keras"
+RESULTS = ROOT
+GATE_PATH = RESULTS / "chest_gate.tflite"
 GATE_CONFIG = RESULTS / "chest_gate.json"
-CLASSIFIER_PATH = RESULTS / "mobilenetv2_pooled.keras"
+CLASSIFIER_PATH = RESULTS / "mobilenetv2_pooled.tflite"
 METRICS_PATH = RESULTS / "mobilenetv2_pooled_metrics.json"
 SIZE = (224, 224)
 
@@ -33,17 +34,30 @@ def load_models():
     threshold = float(metrics["threshold_selected_on_validation"])
     if not 0 <= gate_threshold <= 1 or not 0 <= threshold <= 1:
         raise ValueError("A model threshold is outside the valid 0–1 range.")
-    gate = tf.keras.models.load_model(GATE_PATH, compile=False)
-    classifier = tf.keras.models.load_model(CLASSIFIER_PATH, compile=False)
-    if tuple(classifier.input_shape[1:]) != (224, 224, 1):
-        raise ValueError(f"Unexpected classifier input shape: {classifier.input_shape}")
+    gate = Interpreter(model_path=str(GATE_PATH))
+    classifier = Interpreter(model_path=str(CLASSIFIER_PATH))
+    shape = tuple(int(n) for n in classifier.get_input_details()[0]["shape"][1:])
+    if shape != (224, 224, 1):
+        raise ValueError(f"Unexpected classifier input shape: {shape}")
     return gate, classifier, gate_threshold, threshold, metrics
+
+# The interpreters are shared by all sessions and are not thread-safe.
+@st.cache_resource
+def model_lock():
+    return threading.Lock()
+
+def run_model(model, batch) -> float:
+    with model_lock():
+        model.allocate_tensors()
+        model.set_tensor(model.get_input_details()[0]["index"], batch)
+        model.invoke()
+        return float(model.get_tensor(model.get_output_details()[0]["index"]).reshape(-1)[0])
 
 def predict(image: Image.Image, models):
     gate, classifier, gate_threshold, threshold, metrics = models
     rgb = image.convert("RGB").resize(SIZE, Image.Resampling.BILINEAR)
     gate_input = np.asarray(rgb, dtype=np.float32)[None, ...]
-    chest_score = float(np.asarray(gate.predict(gate_input, verbose=0)).reshape(-1)[0])
+    chest_score = run_model(gate, gate_input)
     if not np.isfinite(chest_score) or not 0 <= chest_score <= 1:
         raise ValueError("The chest-image validation model returned an invalid score.")
     if chest_score < gate_threshold:
@@ -54,7 +68,7 @@ def predict(image: Image.Image, models):
     gray_array = np.asarray(gray, dtype=np.uint8)
     enhanced = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray_array)
     classifier_input = enhanced.astype(np.float32)[None, ..., None]
-    probability = float(np.asarray(classifier.predict(classifier_input, verbose=0)).reshape(-1)[0])
+    probability = run_model(classifier, classifier_input)
     if not np.isfinite(probability) or not 0 <= probability <= 1:
         raise ValueError("The pneumonia model returned an invalid probability.")
     result = "PNEUMONIA" if probability >= threshold else "NORMAL"
